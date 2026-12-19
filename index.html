@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poem Code Maker</title>
+<style>
+body{background:#04192a;color:#f1ede4;font:16px/1.6 system-ui,sans-serif;margin:0;padding:20px}
+main{max-width:640px;margin:auto}
+label{display:block;margin-top:14px}
+input,select,textarea{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:8px;border:1px solid #31536b;background:#0a0f1c;color:#fff;font:inherit}
+textarea{min-height:200px}
+button{margin-top:16px;padding:10px 22px;border:0;border-radius:99px;background:#d4a574;color:#0a0f1c;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h2>नई कविता / कहानी का code</h2>
+<label>Type<select id="type"><option>कविता</option><option>कहानी</option></select></label>
+<label>Category<select id="cat"><option>प्रेम</option><option>पहाड़</option><option>भक्ति</option><option>देश</option><option>यादें</option><option>जीवन</option></select></label>
+<label>नाम (Title)<input id="title"></label>
+<label>Folder से photo चुनें<input type="file" id="file" accept="image/*"></label>
+<label>या image link<input id="img"></label>
+<label>StoryMirror link (optional)<input id="sm"></label>
+<label>पूरी कविता / कहानी<textarea id="text"></textarea></label>
+<button id="make">Code बनाओ और copy करो</button>
+<button id="view" type="button" hidden>Preview देखें</button>
+<p id="msg" role="status"></p>
+<label>आपका code<textarea id="code" readonly></textarea></label>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const v = id => $(id).value.trim();
+const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+
+const file = () => $('file').files[0];
+const photo = () => file() ? 'images/' + file().name : v('img');
+const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+
+$('make').onclick = async () => {
+  if (!v('title') || !v('text')) return $('msg').textContent = 'नाम और कविता दोनों लिखिए।';
+  const text = v('text').replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+  $('code').value = `  post${Date.now()}: {
+    cat: ${q(v('cat'))},
+    tag: ${q($('type').value + ' · ' + v('cat'))},
+    title: ${q(v('title'))},
+    sm: ${q(v('sm') || 'https://storymirror.com/profile/mnr7gsj8/awadhesh-uttrakhandi')},
+    img: ${q(photo())},
+    text: \`${text}\`
+  },`;
+  $('view').hidden = false;
+  try { await navigator.clipboard.writeText($('code').value); $('msg').textContent = 'Code copy हो गया ✓'; }
+  catch { $('code').select(); $('msg').textContent = 'नीचे से code copy करें।'; }
+};
+
+// Enter dabane par code banega (kavita wale box mein Enter se nayi line hi aayegi)
+document.querySelectorAll('input, select').forEach(el => el.onkeydown = e => {
+  if (e.key === 'Enter' && el.type !== 'file') { e.preventDefault(); $('make').click(); }
+});
+
+$('view').onclick = () => {
+  const w = window.open('', '_blank');
+  if (!w) return $('msg').textContent = 'Popup allow karo, phir Preview dabao.';
+  const src = file() ? URL.createObjectURL(file()) : v('img');
+  w.document.write(`<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title>
+<body style="margin:0;padding:24px;background:#04192a;color:#f1ede4;font:18px/2 serif">
+<div style="max-width:640px;margin:auto;background:#0a2a42;border:1px solid #d4a574;border-radius:12px;overflow:hidden">
+${src ? `<img src="${esc(src)}" style="width:100%;display:block">` : ''}
+<div style="padding:24px"><small style="color:#d4a574">${esc($('type').value + ' · ' + v('cat'))}</small>
+<h1 style="margin:4px 0 16px;line-height:1.3">${esc(v('title'))}</h1>
+<div style="white-space:pre-wrap">${esc(v('text'))}</div></div></div>`);
+  w.document.close();
+};
+</script>
+</body>
+</html>
